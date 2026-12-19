@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>케인 밀도</title>
+<meta name="description" content="A 값을 넣으면 Low·Medium·High에 맞는 B 값 구간을 알려주는 리드 케인 밀도 계산기">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191816" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow column. A and B inputs, density result, three B-range lines, then the 0.1-step table */
+:root{
+  --bg:#f5f4f1; --surface:#ffffff; --fg:#1f1d1a; --muted:#6c675f; --line:#dedad3;
+  --accent:#7a4a1f; --low:#4f8a5b; --mid:#c08a1e; --high:#b2482f;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#191816; --surface:#23211e; --fg:#ece8e1; --muted:#a39d93; --line:#3a3732;
+  --accent:#d9a66b; --low:#7cc08a; --mid:#e3b04f; --high:#e47a60; color-scheme:dark}}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding-block:16px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:12px}
+h1{font-size:1.2rem;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.9rem}
+.formula{font-family:var(--mono);color:var(--accent);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+input{width:100%;font-family:var(--mono);font-weight:600;
+  border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{min-width:0}
+.inputs label{display:block;font-size:.8rem;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;font-weight:600}
+.inputs input{font-size:1.45rem;padding:6px 8px;text-align:center}
+.res{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.res:empty{display:none}
+.res::before{content:"밀도";font-size:.8rem;color:var(--muted);font-weight:600;margin-right:auto}
+.res .dv{font-family:var(--mono);font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.82rem;color:var(--surface);white-space:nowrap}
+.sec{font-size:.8rem;letter-spacing:.04em;color:var(--muted);font-weight:600;margin:2px 0 -4px}
+.rows{display:flex;flex-direction:column;gap:6px}
+.r{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:9px 14px;border-radius:10px;
+  border-left:6px solid var(--c,var(--line));background:color-mix(in srgb,var(--c,var(--line)) 13%,var(--surface))}
+.r .n{font-weight:700;font-size:1rem;width:6em;color:var(--c)}
+.r .v{font-family:var(--mono);font-weight:600;font-size:1.35rem;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.note{color:var(--muted);font-size:.82rem;margin:0}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+thead th{background:var(--surface);font-family:var(--sans);font-weight:700}
+tbody th{text-align:left;font-weight:600;color:var(--accent)}
+tr.cur th,tr.cur td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>리드 케인 밀도 계산기</h1>
+    <p class="sub"><span class="formula">Dichte = A / (A + B)</span> · 숫자 3개 입력 (425 → 4.25)</p>
+  </header>
+
+  <div class="card">
+    <div class="inputs">
+      <div class="field">
+        <label for="a">A 값</label>
+        <input id="a" type="text" inputmode="numeric" autocomplete="off" value="4.50" maxlength="4">
+      </div>
+      <div class="field">
+        <label for="b">B 값 (선택)</label>
+        <input id="b" type="text" inputmode="numeric" autocomplete="off" placeholder="2.70" maxlength="4">
+      </div>
+    </div>
+    <div class="res" id="res"></div>
+  </div>
+
+  <div class="sec">이 A에서 B 값 구간</div>
+  <div class="rows" id="rows"></div>
+
+  <div class="sec">A별 B 구간표 (A 4.0 – 5.5)</div>
+  <div class="tbl"><table>
+  <thead><tr><th>A</th><th style="color:var(--high)">High</th><th style="color:var(--mid)">Medium</th><th style="color:var(--low)">Low</th></tr></thead>
+  <tbody id="tb"></tbody></table></div>
+
+  <p class="note">독일식 파곳 기준: Low 0.56–0.57, Medium 0.58–0.60, High 0.61 이상. 사이가 끊기지 않게 Low &lt; 0.58 ≤ Medium &lt; 0.61 ≤ High로 계산하고, B는 0.01 단위로 표시합니다.</p>
+</div>
+
+<script>
+const cats=[
+  {name:'High',   lo:0.61, hi:Infinity, color:'--high'},
+  {name:'Medium', lo:0.58, hi:0.61,     color:'--mid'},
+  {name:'Low',    lo:0.56, hi:0.58,     color:'--low'},
+];
+const E=1e-9;
+const bAt=(A,d)=>A*(1-d)/d;               // density d -> B
+const fl=x=>Math.floor(x*100+E)/100;
+const f2=x=>x.toFixed(2);
+// the box already shows the dot (autoDot), so read it as written: "3" = 3.00
+function num(v){
+  v=(v||'').trim().replace(',','.');
+  return v==='' ? NaN : parseFloat(v);
+}
+function text(A,c,sep){
+  if(c.hi===Infinity) return f2(fl(bAt(A,c.lo)))+' 이하';
+  return f2(fl(bAt(A,c.lo)))+sep+f2(fl(bAt(A,c.hi))+0.01);
+}
+// 0.1-step table, A 4.0 – 5.5
+document.getElementById('tb').innerHTML = Array.from({length:16},(_,i)=>{
+  const A=(40+i)/10;
+  return `<tr data-a="${A.toFixed(1)}"><th>${A.toFixed(1)}</th>`+
+    cats.map(c=>`<td>${text(A,c,' ~ ')}</td>`).join('')+'</tr>';
+}).join('');
+
+const $a=document.getElementById('a'), $b=document.getElementById('b');
+const $rows=document.getElementById('rows'), $res=document.getElementById('res');
+function render(){
+  const A=num($a.value), ok=A>0;
+  $rows.innerHTML = !ok ? '<div class="r"><span class="note">A를 입력하세요 (예: 450)</span></div>' :
+    cats.map(c=>`<div class="r" style="--c:var(${c.color})">
+      <span class="n">${c.name}</span><span class="v">${text(A,c,'~')}</span></div>`).join('');
+  document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('cur', ok && tr.dataset.a===(Math.round(A*10)/10).toFixed(1)));
+}
+function renderB(){
+  const A=num($a.value), B=num($b.value);
+  if(!(A>0) || !(B>=0)){ $res.innerHTML=''; return; }
+  const d=Math.round(A/(A+B)*1e6)/1e6;
+  const c=cats.find(c=>d>=c.lo-E && d<c.hi-E);
+  const pill = c ? `<span class="pill" style="background:var(${c.color})">${c.name}</span>`
+                 : `<span class="pill" style="background:var(--muted)">0.56 미만</span>`;
+  $res.innerHTML=`<span class="dv">${d.toFixed(3)}</span>${pill}`;
+}
+// type digits only: 4 -> "4", 42 -> "4.2", 425 -> "4.25"
+function autoDot(el){
+  const d=el.value.replace(/\D/g,'').slice(0,3);
+  el.value = d.length>1 ? d[0]+'.'+d.slice(1) : d;
+}
+$a.addEventListener('input',()=>{autoDot($a);render();renderB();});
+$b.addEventListener('input',()=>{autoDot($b);renderB();});
+$a.addEventListener('focus',()=>$a.select());
+$b.addEventListener('focus',()=>$b.select());
+render();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
