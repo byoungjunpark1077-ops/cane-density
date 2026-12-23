@@ -1,6 +1,6 @@
 // Offline support: keep the app files in a cache.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'cane-density-' + VERSION;
 const FILES = [
   './',

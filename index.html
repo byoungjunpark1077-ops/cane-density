@@ -6,23 +6,20 @@
 <title>케인 밀도</title>
 <meta name="description" content="A 값을 넣으면 Low·Medium·High에 맞는 B 값 구간을 알려주는 리드 케인 밀도 계산기">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#191816" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* Layout: one narrow column. A and B inputs, density result, three B-range lines, then the 0.1-step table */
 :root{
-  --bg:#f5f4f1; --surface:#ffffff; --fg:#1f1d1a; --muted:#6c675f; --line:#dedad3;
+  --bg:#ffffff; --surface:#ffffff; --field:#f5f4f1; --fg:#1f1d1a; --muted:#6c675f; --line:#dedad3;
   --accent:#7a4a1f; --low:#4f8a5b; --mid:#c08a1e; --high:#b2482f;
   --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#191816; --surface:#23211e; --fg:#ece8e1; --muted:#a39d93; --line:#3a3732;
-  --accent:#d9a66b; --low:#7cc08a; --mid:#e3b04f; --high:#e47a60; color-scheme:dark}}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
@@ -34,13 +31,13 @@ h1{font-size:1.2rem;margin:0;text-wrap:balance}
 .formula{font-family:var(--mono);color:var(--accent);font-weight:600}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
 input{width:100%;font-family:var(--mono);font-weight:600;
-  border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+  border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--fg)}
 input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{min-width:0}
 .inputs label{display:block;font-size:.8rem;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;font-weight:600}
 .inputs input{font-size:1.45rem;padding:6px 8px;text-align:center}
-.res{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.res{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field)}
 .res:empty{display:none}
 .res::before{content:"밀도";font-size:.8rem;color:var(--muted);font-weight:600;margin-right:auto}
 .res .dv{font-family:var(--mono);font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px}
